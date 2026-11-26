@@ -4,6 +4,24 @@
 
 扫描王使用了以下第三方组件。各组件的著作权归其作者或组织所有，扫描王仅在遵守对应许可证的前提下使用。
 
+扫描王项目署名与再分发要求
+
+开发者：Damianjiang
+
+项目仓库：https://github.com/Damianjiang/scanpro
+
+项目许可证：MIT，全文见仓库根目录 LICENSE。
+
+性质：开源软件，所有功能免费，没有付费、订阅或内购。
+
+任何再分发、修改或衍生版本必须保留以下内容，不得删除、隐藏或替换：
+
+1. App“关于”页中的开发者署名 Damianjiang 和项目仓库地址；
+2. LICENSE 中的 MIT 许可证全文；
+3. 本文件列出的第三方组件名称、许可证、项目地址和许可证全文链接。
+
+本文件不改变任何第三方许可证赋予你的权利。
+
 一、OpenCV 4.10.0
 
 用途：文档边缘检测、透视校正、去阴影、图像增强和试卷清晰处理。
@@ -103,3 +121,27 @@
 9.3 如果你认为扫描王使用了你的作品且授权不当，请通过获取安装包的渠道联系开发者，并提供权属证明和具体位置。开发者会在核实后处理。
 
 9.4 本说明不改变任何第三方许可证赋予你的权利。
+
+十、扫描王 MIT 许可证全文
+
+MIT License
+
+Copyright (c) 2026 Damianjiang
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

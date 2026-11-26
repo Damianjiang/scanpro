@@ -69,6 +69,8 @@ import com.scanpro.scanner.ui.components.LightSystemBars
 import com.scanpro.scanner.ui.nav.Routes
 import com.scanpro.scanner.ui.theme.MotionSpec
 
+private const val PROJECT_URL = "https://github.com/Damianjiang/scanpro"
+
 private data class OpenComponent(
     val name: String,
     val version: String,
@@ -216,6 +218,24 @@ fun AboutScreen(nav: NavController) {
             )
 
             Spacer(Modifier.height(22.dp))
+            SectionTitle("开源与署名")
+            InfoCard(
+                icon = Icons.Outlined.Source,
+                title = "开源免费",
+                body = "本项目是开源软件，所有功能免费，没有付费、订阅或内购。\n开发者：Damianjiang\n仓库：https://github.com/Damianjiang/scanpro\nMIT 许可证。再分发时不得移除署名、仓库地址和第三方组件链接。",
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { openGithub(PROJECT_URL) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(5.dp))
+                Text("打开 GitHub 仓库", fontSize = 12.sp)
+            }
+
+            Spacer(Modifier.height(22.dp))
             SectionTitle("法律与隐私")
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -233,7 +253,7 @@ fun AboutScreen(nav: NavController) {
                     LegalRow(Icons.Outlined.Description, "权限说明", "相机与存储权限的用途") {
                         nav.navigate(Routes.legal(LegalDoc.PERMISSIONS.name))
                     }
-                    LegalRow(Icons.Outlined.Source, "开源许可", "第三方组件和许可证文本") {
+                    LegalRow(Icons.Outlined.Source, "开源许可", "MIT、署名要求和第三方组件链接") {
                         nav.navigate(Routes.legal(LegalDoc.LICENSES.name))
                     }
                 }
@@ -255,7 +275,7 @@ fun AboutScreen(nav: NavController) {
 
             Spacer(Modifier.height(22.dp))
             Text(
-                "由 Damian2012 制作\n感谢每一位愿意把纸张交给本机处理的人",
+                "由 Damianjiang 制作\n本项目以 MIT 许可证开源",
                 fontSize = 11.sp,
                 lineHeight = 18.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -4,7 +4,7 @@
 
 <h1 align="center">扫描王 ScanPro</h1>
 
-<p align="center">Android 本地文档扫描：拍照、自动找边、滤镜、中文 OCR、PDF / Word 导出。</p>
+<p align="center">开源、完全免费：Android 本地文档扫描，拍照、自动找边、滤镜、中文 OCR、PDF / Word 导出。</p>
 
 <p align="center">
   <a href="https://github.com/Damianjiang/scanpro/releases/latest"><img src="https://img.shields.io/github/v/release/Damianjiang/scanpro?style=flat-square&color=0B6B3A&label=release" alt="Release"></a>
@@ -41,7 +41,7 @@
 | arm64-v8a | 大多数 Android 手机 | `ScanPro-1.0-arm64-v8a.apk` |
 | armeabi-v7a | 较老的 32 位设备 | `ScanPro-1.0-armeabi-v7a.apk` |
 
-最低 Android 8.0（API 26）。Release 使用调试签名，适合直接侧载；上架应用商店需要换成自己的签名。
+最低 Android 8.0（API 26）。Release 使用调试签名，适合直接侧载；自行构建时请在 `app/build.gradle.kts` 中配置自己的签名。
 
 ## 预览
 
@@ -72,7 +72,24 @@ Windows 用 `gradlew.bat`。本地 SDK 路径写在 `local.properties`，这个�
 
 ## 技术栈
 
-Kotlin 2.0 · Jetpack Compose · Material 3 · CameraX · OpenCV 4.10 · ML Kit 中文 OCR · Coil
+- [Kotlin 2.0](https://kotlinlang.org/)
+- [Jetpack Compose](https://developer.android.com/compose) + Material 3
+- [CameraX](https://developer.android.com/media/camera/camerax)
+- [OpenCV 4.10](https://github.com/opencv/opencv)
+- [ML Kit 中文 OCR](https://developers.google.com/ml-kit/vision/text-recognition/v2)
+- [Coil](https://github.com/coil-kt/coil)
+
+这些技术栈链接、组件说明和署名信息是项目文档的一部分，再分发时不要删除。
+
+## 开源与署名
+
+本项目是开源软件，所有功能免费，没有付费、订阅或内购。
+
+- 作者：Damianjiang
+- 仓库：https://github.com/Damianjiang/scanpro
+- 许可证：MIT，见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)
+
+再分发、修改或衍生版本必须保留 App“关于”页中的开发者署名、仓库地址、MIT 许可证全文，以及技术栈和第三方组件的名称、许可证与来源链接，不得删除或隐藏。
 
 ## 许可
 

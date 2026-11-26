@@ -1,0 +1,14 @@
+ScanPro（扫描王）
+
+Copyright (c) 2026 Damianjiang
+https://github.com/Damianjiang/scanpro
+
+本项目是开源软件，所有功能免费，没有付费、订阅或内购。
+
+本项目和任何再分发、修改或衍生版本必须保留以下内容，不得删除、隐藏或替换：
+
+1. App“关于”页中的开发者署名 Damianjiang 和项目仓库地址；
+2. MIT 许可证全文；
+3. 第三方组件名称、许可证、项目地址和许可证全文链接，见 app/src/main/assets/legal/licenses.txt。
+
+第三方组件包括 OpenCV、AndroidX、Jetpack Compose、CameraX、Coil、Kotlin Coroutines、Kotlin 标准库和 ML Kit。各组件的著作权归其作者或组织所有。
