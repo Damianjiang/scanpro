@@ -1,0 +1,49 @@
+# Gradle
+.gradle/
+.kotlin/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local SDK / secrets
+local.properties
+keystore.properties
+*.jks
+*.keystore
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Build output
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Logs and temp files
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+emulator_log.txt
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local research / QA dumps
+.cs/
+artifacts/
+out/

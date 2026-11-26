@@ -1,0 +1,79 @@
+<p align="center">
+  <img src="docs/images/icon.png" width="96" height="96" alt="扫描王 ScanPro">
+</p>
+
+<h1 align="center">扫描王 ScanPro</h1>
+
+<p align="center">Android 本地文档扫描：拍照、自动找边、滤镜、中文 OCR、PDF / Word 导出。</p>
+
+<p align="center">
+  <a href="https://github.com/Damianjiang/scanpro/releases/latest"><img src="https://img.shields.io/github/v/release/Damianjiang/scanpro?style=flat-square&color=0B6B3A&label=release" alt="Release"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-0B6B3A?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+">
+  <img src="https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin">
+  <img src="https://img.shields.io/badge/Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Compose">
+  <img src="https://img.shields.io/badge/OpenCV-4.10-5C3EE8?style=flat-square&logo=opencv&logoColor=white" alt="OpenCV">
+  <img src="https://img.shields.io/badge/license-MIT-0B6B3A?style=flat-square" alt="MIT">
+  <img src="https://img.shields.io/github/stars/Damianjiang/scanpro?style=flat-square&color=0B6B3A" alt="Stars">
+</p>
+
+<p align="center">
+  <img src="docs/images/banner.png" alt="ScanPro 扫描王">
+</p>
+
+> 不登录、不联网、不上传文件。扫描、识别和导出都在手机本地完成。
+
+## 功能
+
+- 拍照、连拍、相册多选、文件导入、PDF 导入、系统分享导入
+- OpenCV 自动找纸边，四角拖动微调，透视拉直
+- 9 种图像模式：原图、智能高清、去阴影、黑白、灰度、增强色彩、省墨、试卷清晰、去手写
+- 多页文档：排序、旋转、重命名、删除、合并
+- ML Kit 中文离线 OCR：复制、分享、导出 TXT
+- 导出 PDF / JPG / PNG / 长图 / TXT / Word，支持试卷重排
+- 文档和原图只保存在本机，应用没有申请网络权限
+
+## 下载
+
+到 [Releases](https://github.com/Damianjiang/scanpro/releases/latest) 下载 APK。
+
+| 架构 | 适用设备 | 文件 |
+| --- | --- | --- |
+| arm64-v8a | 大多数 Android 手机 | `ScanPro-1.0-arm64-v8a.apk` |
+| armeabi-v7a | 较老的 32 位设备 | `ScanPro-1.0-armeabi-v7a.apk` |
+
+最低 Android 8.0（API 26）。Release 使用调试签名，适合直接侧载；上架应用商店需要换成自己的签名。
+
+## 预览
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/preview-scan.png" width="220" alt="页面查看与滤镜"><br><sub>页面查看 / 滤镜</sub></td>
+    <td align="center"><img src="docs/images/preview-ocr.png" width="220" alt="中文离线 OCR"><br><sub>中文离线 OCR</sub></td>
+    <td align="center"><img src="docs/images/preview-export.png" width="220" alt="PDF 导出"><br><sub>PDF 导出</sub></td>
+    <td align="center"><img src="docs/images/preview-settings.png" width="220" alt="设置"><br><sub>设置</sub></td>
+  </tr>
+</table>
+
+## 构建
+
+需要 JDK 17、Android SDK 35。
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+只打某个 ABI：
+
+```bash
+./gradlew :app:assembleRelease -PscanproAbis=arm64-v8a
+```
+
+Windows 用 `gradlew.bat`。本地 SDK 路径写在 `local.properties`，这个文件不会上传。
+
+## 技术栈
+
+Kotlin 2.0 · Jetpack Compose · Material 3 · CameraX · OpenCV 4.10 · ML Kit 中文 OCR · Coil
+
+## 许可
+
+[MIT](LICENSE)
