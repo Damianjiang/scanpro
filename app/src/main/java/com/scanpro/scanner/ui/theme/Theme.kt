@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import com.scanpro.scanner.data.AccentTone
+import com.scanpro.scanner.data.ThemeMode
 
 val BrandGreen = Color(0xFF00B896)
 val BrandTeal = Color(0xFF0BC09F)
@@ -107,6 +108,13 @@ private val DarkColors = darkColorScheme(
 )
 
 private val ScanShapes = Shapes()
+
+@Composable
+fun ThemeMode.isDark(): Boolean = when (this) {
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+}
 
 @Composable
 fun ScanProTheme(

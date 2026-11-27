@@ -31,6 +31,12 @@ enum class StartPage(val label: String) {
     SETTINGS("设置"),
 }
 
+enum class ThemeMode(val label: String, val desc: String) {
+    SYSTEM("跟随系统", "跟随手机的深色模式设置"),
+    LIGHT("浅色", "始终使用浅色界面"),
+    DARK("深色", "始终使用深色界面"),
+}
+
 enum class MotionLevel(val label: String, val desc: String, val weight: Float) {
     FULL("完整", "页面转场、弹层和按压反馈全部开启", 1.0f),
     SUBTLE("轻柔", "保留必要过渡，位移和时长都收一点", 0.68f),
@@ -46,6 +52,7 @@ enum class MotionSpeed(val label: String, val desc: String, val weight: Float) {
 data class AppSettings(
     val accent: AccentTone = AccentTone.GREEN,
     val fontSize: FontScale = FontScale.NORMAL,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val startPage: StartPage = StartPage.DOCS,
     val startInCamera: Boolean = false,
     val recentCount: Int = 6,
@@ -56,7 +63,6 @@ data class AppSettings(
     val idCard: Boolean = false,
     val cameraGrid: Boolean = true,
     val keepScreenOn: Boolean = true,
-    val warnHandwriting: Boolean = true,
     val warnExamReflow: Boolean = true,
     val motionLevel: MotionLevel = MotionLevel.FULL,
     val motionSpeed: MotionSpeed = MotionSpeed.NORMAL,
@@ -81,6 +87,7 @@ object SettingsStore {
         prefs.edit()
             .putString("accent", value.accent.name)
             .putString("font", value.fontSize.name)
+            .putString("theme_mode", value.themeMode.name)
             .putString("start", value.startPage.name)
             .putBoolean("start_camera", value.startInCamera)
             .putInt("recent", value.recentCount)
@@ -91,7 +98,6 @@ object SettingsStore {
             .putBoolean("id_card", value.idCard)
             .putBoolean("camera_grid", value.cameraGrid)
             .putBoolean("keep_screen_on", value.keepScreenOn)
-            .putBoolean("warn_handwriting", value.warnHandwriting)
             .putBoolean("warn_exam_reflow", value.warnExamReflow)
             .putString("motion_level", value.motionLevel.name)
             .putString("motion_speed", value.motionSpeed.name)
@@ -113,6 +119,10 @@ object SettingsStore {
             StartPage.valueOf(prefs.getString("start", StartPage.DOCS.name)!!)
         }.getOrDefault(StartPage.DOCS)
 
+        fun themeMode() = runCatching {
+            ThemeMode.valueOf(prefs.getString("theme_mode", ThemeMode.SYSTEM.name)!!)
+        }.getOrDefault(ThemeMode.SYSTEM)
+
         fun filter() = runCatching {
             ScanFilter.valueOf(prefs.getString("filter", ScanFilter.ENHANCE.name)!!)
         }.getOrDefault(ScanFilter.ENHANCE)
@@ -132,6 +142,7 @@ object SettingsStore {
         return AppSettings(
             accent = accent(),
             fontSize = font(),
+            themeMode = themeMode(),
             startPage = start(),
             startInCamera = prefs.getBoolean("start_camera", false),
             recentCount = prefs.getInt("recent", 6).coerceIn(3, 10),
@@ -142,7 +153,6 @@ object SettingsStore {
             idCard = prefs.getBoolean("id_card", false),
             cameraGrid = prefs.getBoolean("camera_grid", true),
             keepScreenOn = prefs.getBoolean("keep_screen_on", true),
-            warnHandwriting = prefs.getBoolean("warn_handwriting", true),
             warnExamReflow = prefs.getBoolean("warn_exam_reflow", true),
             motionLevel = motionLevel(),
             motionSpeed = motionSpeed(),

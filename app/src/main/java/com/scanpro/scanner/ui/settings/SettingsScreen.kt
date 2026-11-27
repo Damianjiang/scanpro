@@ -36,6 +36,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.TextSnippet
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.FilterNone
@@ -83,8 +84,8 @@ import com.scanpro.scanner.data.MotionSpeed
 import com.scanpro.scanner.data.ScanFilter
 import com.scanpro.scanner.data.SettingsStore
 import com.scanpro.scanner.data.StartPage
+import com.scanpro.scanner.data.ThemeMode
 import com.scanpro.scanner.ui.theme.MotionSpec
-import com.scanpro.scanner.ui.components.ExperimentalPromptDialog
 import com.scanpro.scanner.util.PaperSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -101,6 +102,7 @@ private val IconSlate = Color(0xFF64748B)
 
 private enum class SettingsPage(val title: String) {
     THEME("主题色"),
+    THEME_MODE("显示模式"),
     FONT("文字大小"),
     MOTION("动画效果"),
     MOTION_SPEED("动画速度"),
@@ -241,6 +243,15 @@ private fun SettingsRoot(
                     showDivider = true,
                 )
                 SettingsRow(
+                    icon = Icons.Outlined.DarkMode,
+                    iconTint = IconSlate,
+                    title = "显示模式",
+                    subtitle = draft.themeMode.desc,
+                    value = draft.themeMode.label,
+                    onClick = { onOpenPage(SettingsPage.THEME_MODE) },
+                    showDivider = true,
+                )
+                SettingsRow(
                     icon = Icons.Outlined.TextFields,
                     iconTint = IconBlue,
                     title = "文字大小",
@@ -334,20 +345,6 @@ private fun SettingsRoot(
 
         item {
             SettingsGroup("实验功能") {
-                SettingsRow(
-                    icon = Icons.Outlined.TextFields,
-                    iconTint = IconBlue,
-                    title = "去手写提示",
-                    subtitle = "选滤镜前说明效果限制",
-                    onClick = { onDraft(draft.copy(warnHandwriting = !draft.warnHandwriting)) },
-                    trailing = {
-                        Switch(
-                            checked = draft.warnHandwriting,
-                            onCheckedChange = { onDraft(draft.copy(warnHandwriting = it)) },
-                        )
-                    },
-                    showDivider = true,
-                )
                 SettingsRow(
                     icon = Icons.AutoMirrored.Outlined.TextSnippet,
                     iconTint = IconGreen,
@@ -459,7 +456,7 @@ private fun SettingsRoot(
                     icon = Icons.Outlined.Info,
                     iconTint = IconSlate,
                     title = "关于扫描王",
-                    subtitle = "Damian2012 制作",
+                    subtitle = "Damianjiang 制作",
                     onClick = onAbout,
                     showDivider = true,
                 )
@@ -484,13 +481,16 @@ private fun SettingsDetail(
 ) {
     val options: List<SettingOption>
     val selected: Int
-    var handwritingPromptOpen by remember { mutableStateOf(false) }
     when (page) {
         SettingsPage.THEME -> {
             options = AccentTone.entries.map {
                 SettingOption(it.label, swatch = Color(it.primary))
             }
             selected = AccentTone.entries.indexOf(draft.accent)
+        }
+        SettingsPage.THEME_MODE -> {
+            options = ThemeMode.entries.map { SettingOption(it.label, it.desc) }
+            selected = ThemeMode.entries.indexOf(draft.themeMode)
         }
         SettingsPage.FONT -> {
             options = FontScale.entries.map {
@@ -569,7 +569,7 @@ private fun SettingsDetail(
             item {
                 Surface(
                     shape = MaterialTheme.shapes.large,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.surface,
                 ) {
                     Column {
                         options.forEachIndexed { index, option ->
@@ -580,6 +580,7 @@ private fun SettingsDetail(
                                 onClick = {
                                     val updated = when (page) {
                                         SettingsPage.THEME -> draft.copy(accent = AccentTone.entries[index])
+                                        SettingsPage.THEME_MODE -> draft.copy(themeMode = ThemeMode.entries[index])
                                         SettingsPage.FONT -> draft.copy(fontSize = FontScale.entries[index])
                                         SettingsPage.MOTION -> draft.copy(motionLevel = MotionLevel.entries[index])
                                         SettingsPage.MOTION_SPEED -> draft.copy(motionSpeed = MotionSpeed.entries[index])
@@ -590,14 +591,7 @@ private fun SettingsDetail(
                                         SettingsPage.START -> draft.copy(startPage = StartPage.entries[index])
                                         SettingsPage.CACHE -> draft
                                     }
-                                    if (page == SettingsPage.FILTER &&
-                                        ScanFilter.entries[index] == ScanFilter.HANDWRITING &&
-                                        SettingsStore.settings.warnHandwriting
-                                    ) {
-                                        handwritingPromptOpen = true
-                                    } else {
-                                        onDraft(updated)
-                                    }
+                                    onDraft(updated)
                                 },
                             )
                         }
@@ -615,23 +609,6 @@ private fun SettingsDetail(
                 }
             }
         }
-    }
-
-    if (handwritingPromptOpen) {
-        ExperimentalPromptDialog(
-            title = "实验功能：去手写",
-            message = "这个滤镜还在实验阶段，蓝红笔迹和浅铅笔通常能去掉，重黑笔迹可能保留。默认滤镜会先设为「去手写」。",
-            onCancel = { handwritingPromptOpen = false },
-            onContinue = { dontShowAgain ->
-                val current = SettingsStore.settings
-                val updated = current.copy(
-                    defaultFilter = ScanFilter.HANDWRITING,
-                    warnHandwriting = if (dontShowAgain) false else current.warnHandwriting,
-                )
-                handwritingPromptOpen = false
-                onDraft(updated)
-            },
-        )
     }
 }
 
@@ -721,7 +698,7 @@ private fun CacheDetail(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.surface,
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Text(
@@ -883,7 +860,7 @@ private fun SettingsGroup(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.surface,
         ) {
             Column(content = content)
         }

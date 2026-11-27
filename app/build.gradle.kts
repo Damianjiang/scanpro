@@ -17,8 +17,8 @@ android {
         applicationId = "com.scanpro.scanner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.0"
+        versionCode = 17
+        versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

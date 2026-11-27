@@ -13,7 +13,6 @@ enum class ScanFilter(val label: String) {
     MAGIC("增强色彩"),
     INK("省墨"),
     EXAM("试卷清晰"),
-    HANDWRITING("去手写"),
 }
 
 data class ScanPage(

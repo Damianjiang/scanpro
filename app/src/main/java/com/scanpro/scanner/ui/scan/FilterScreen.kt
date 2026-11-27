@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Compare
@@ -67,10 +68,10 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.scanpro.scanner.data.DocumentStore
 import com.scanpro.scanner.data.ScanFilter
-import com.scanpro.scanner.data.SettingsStore
 import com.scanpro.scanner.ui.MainViewModel
-import com.scanpro.scanner.ui.components.ExperimentalPromptDialog
 import com.scanpro.scanner.ui.components.LoadingOverlay
+import com.scanpro.scanner.ui.components.ZoomableBox
+import com.scanpro.scanner.ui.components.rememberZoomState
 import com.scanpro.scanner.ui.nav.Routes
 import com.scanpro.scanner.ui.theme.FilterBlack
 import com.scanpro.scanner.ui.theme.MotionSpec
@@ -97,7 +98,7 @@ fun FilterScreen(vm: MainViewModel, nav: NavController) {
     var computing by remember { mutableStateOf(true) }
     var comparing by remember { mutableStateOf(false) }
     var applyAll by remember { mutableStateOf(false) }
-    var handwritingPromptOpen by remember { mutableStateOf(false) }
+    val zoom = rememberZoomState()
     val targetDoc = vm.targetDocId?.let { id -> vm.docs.value.firstOrNull { it.id == id } }
     val scope = rememberCoroutineScope()
 
@@ -111,6 +112,7 @@ fun FilterScreen(vm: MainViewModel, nav: NavController) {
     com.scanpro.scanner.ui.components.DarkSystemBars()
 
     LaunchedEffect(work) {
+        zoom.reset()
         base = withContext(Dispatchers.IO) { ImageOps.decodeSampled(work, 1200) }
     }
 
@@ -181,20 +183,26 @@ fun FilterScreen(vm: MainViewModel, nav: NavController) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Crossfade(
-                targetState = shown,
-                animationSpec = MotionSpec.tweenSpec(180),
-                label = "filterPreview",
-            ) { bmp ->
-                if (bmp != null) {
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = "扫描效果预览",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    com.scanpro.scanner.ui.components.LoadingIndicator(size = 24.dp)
+            ZoomableBox(
+                state = zoom,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                Crossfade(
+                    targetState = shown,
+                    modifier = Modifier.fillMaxSize(),
+                    animationSpec = MotionSpec.tweenSpec(180),
+                    label = "filterPreview",
+                ) { bmp ->
+                    if (bmp != null) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = "扫描效果预览",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        com.scanpro.scanner.ui.components.LoadingIndicator(size = 24.dp)
+                    }
                 }
             }
 
@@ -245,7 +253,7 @@ fun FilterScreen(vm: MainViewModel, nav: NavController) {
         }
 
         Text(
-            "「对比」看原图",
+            "双指放大 · 按住「对比」看原图",
             color = Color.White.copy(alpha = 0.55f),
             fontSize = 10.sp,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -287,13 +295,7 @@ fun FilterScreen(vm: MainViewModel, nav: NavController) {
                     filter = f,
                     bitmap = thumbs[f],
                     selected = vm.filter == f,
-                    onClick = {
-                        if (f == ScanFilter.HANDWRITING && SettingsStore.settings.warnHandwriting) {
-                            handwritingPromptOpen = true
-                        } else {
-                            vm.updateFilter(f)
-                        }
-                    },
+                    onClick = { vm.updateFilter(f) },
                 )
             }
         }
@@ -311,15 +313,45 @@ fun FilterScreen(vm: MainViewModel, nav: NavController) {
                         nav.popBackStack(Routes.CAMERA, false)
                     }
                 },
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White.copy(alpha = 0.85f)),
+                contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier.height(48.dp),
             ) {
                 Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(if (vm.isEditingPage) "取消" else "重拍", fontSize = 13.sp)
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(8.dp))
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        val returnRoute = vm.editReturnRoute
+                        val docId = vm.savePage()
+                        val pageId = vm.lastSavedPageId
+                        if (docId != null && pageId != null) {
+                            if (returnRoute != null) {
+                                nav.popBackStack(returnRoute, false)
+                            } else {
+                                nav.navigate(Routes.doc(docId)) {
+                                    popUpTo(Routes.HOME) { inclusive = false }
+                                    launchSingleTop = true
+                                }
+                            }
+                            nav.navigate(Routes.erase(docId, pageId))
+                        }
+                    }
+                },
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White.copy(alpha = 0.9f)),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                modifier = Modifier.height(48.dp),
+            ) {
+                Icon(Icons.Outlined.Brush, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("去手写", fontSize = 13.sp)
+            }
+            Spacer(Modifier.width(8.dp))
             Button(
                 onClick = {
                     scope.launch {
@@ -348,21 +380,6 @@ fun FilterScreen(vm: MainViewModel, nav: NavController) {
                 Text("下一步", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-    }
-
-    if (handwritingPromptOpen) {
-        ExperimentalPromptDialog(
-            title = "实验功能：去手写",
-            message = "这个滤镜还在实验阶段，蓝红笔迹和浅铅笔通常能去掉，重黑笔迹可能保留。确定后应用到当前预览。",
-            onCancel = { handwritingPromptOpen = false },
-            onContinue = { dontShowAgain ->
-                if (dontShowAgain) {
-                    SettingsStore.save(SettingsStore.settings.copy(warnHandwriting = false))
-                }
-                handwritingPromptOpen = false
-                vm.updateFilter(ScanFilter.HANDWRITING)
-            },
-        )
     }
 
     LoadingOverlay(visible = vm.busy, text = vm.busyStatus.ifBlank { "正在处理" })

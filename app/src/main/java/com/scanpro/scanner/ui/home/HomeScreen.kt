@@ -467,8 +467,8 @@ private fun DocsTab(
                 singleLine = true,
                 shape = MaterialTheme.shapes.extraLarge,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 ),
@@ -649,7 +649,11 @@ private fun DocRow(
         label = "doc_row_scale",
     )
     val container by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.06f) else Color.White,
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
         animationSpec = MotionSpec.tweenSpec(180),
         label = "doc_row_container",
     )
@@ -686,7 +690,7 @@ private fun DocRow(
                     .width(82.dp)
                     .aspectRatio(0.74f)
                     .clip(MaterialTheme.shapes.small)
-                    .background(Color(0xFFEDF1EF)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 val thumb = doc.pages.firstOrNull()?.let { DocumentStore.file(doc.id, it.thumbFile) }
                 if (thumb != null && thumb.exists()) {
@@ -729,7 +733,7 @@ private fun DocRow(
                     doc.name,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

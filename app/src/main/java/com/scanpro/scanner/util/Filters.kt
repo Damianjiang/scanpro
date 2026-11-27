@@ -10,7 +10,6 @@ import org.opencv.core.CvType
 import org.opencv.core.Mat
 import org.opencv.core.MatOfFloat
 import org.opencv.core.MatOfInt
-import org.opencv.core.Point
 import org.opencv.core.Scalar
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
@@ -39,7 +38,6 @@ object Filters {
                 ScanFilter.BW -> binarize(rgb, 12.0)
                 ScanFilter.INK -> binarize(rgb, 26.0)
                 ScanFilter.EXAM -> exam(rgb)
-                ScanFilter.HANDWRITING -> handwriting(rgb)
             }
 
             val outRgba = Mat()
@@ -198,41 +196,6 @@ object Filters {
         } finally {
             flat.release()
             gray.release()
-        }
-    }
-
-    private fun handwriting(src: Mat): Mat {
-        val flat = flattenIllumination(src)
-        val hsv = Mat()
-        val gray = Mat()
-        val colored = Mat()
-        val pencil = Mat()
-        val mask = Mat()
-        val openKernel = Imgproc.getStructuringElement(Imgproc.MORPH_ELLIPSE, Size(2.0, 2.0))
-        val growKernel = Imgproc.getStructuringElement(Imgproc.MORPH_ELLIPSE, Size(3.0, 3.0))
-        var owned = false
-        try {
-            Imgproc.cvtColor(flat, hsv, Imgproc.COLOR_RGB2HSV)
-            Core.inRange(hsv, Scalar(0.0, 42.0, 35.0), Scalar(180.0, 255.0, 245.0), colored)
-
-            Imgproc.cvtColor(flat, gray, Imgproc.COLOR_RGB2GRAY)
-            Core.inRange(gray, Scalar(70.0), Scalar(190.0), pencil)
-
-            Core.bitwise_or(colored, pencil, mask)
-            Imgproc.morphologyEx(mask, mask, Imgproc.MORPH_OPEN, openKernel)
-            Imgproc.dilate(mask, mask, growKernel, Point(-1.0, -1.0), 1)
-            flat.setTo(Scalar(255.0, 255.0, 255.0), mask)
-            owned = true
-            return flat
-        } finally {
-            if (!owned) flat.release()
-            hsv.release()
-            gray.release()
-            colored.release()
-            pencil.release()
-            mask.release()
-            openKernel.release()
-            growKernel.release()
         }
     }
 

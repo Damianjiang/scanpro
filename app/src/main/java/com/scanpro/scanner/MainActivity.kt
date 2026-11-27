@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +35,8 @@ import com.scanpro.scanner.ui.components.LoadingOverlay
 import com.scanpro.scanner.ui.nav.AppNav
 import com.scanpro.scanner.ui.theme.MotionSpec
 import com.scanpro.scanner.ui.theme.ScanProTheme
+import com.scanpro.scanner.ui.theme.isDark
+import com.scanpro.scanner.ui.update.UpdateDialog
 import com.scanpro.scanner.ui.welcome.WelcomeFlow
 
 class MainActivity : ComponentActivity() {
@@ -52,7 +56,11 @@ class MainActivity : ComponentActivity() {
         val appVersion = BuildConfig.VERSION_NAME
         setContent {
             val settings = SettingsStore.settings
-            ScanProTheme(accent = settings.accent, fontScale = settings.fontSize.scale) {
+            ScanProTheme(
+                accent = settings.accent,
+                fontScale = settings.fontSize.scale,
+                darkTheme = settings.themeMode.isDark(),
+            ) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     var showWelcome by remember { mutableStateOf(!WelcomeStore.completed) }
                     var showMain by remember { mutableStateOf(WelcomeStore.completed) }
@@ -87,6 +95,24 @@ class MainActivity : ComponentActivity() {
                             visible = vm.importing,
                             text = vm.importStatus.ifBlank { "正在导入文件" },
                         )
+                        if (showMain && vm.updateVisible) {
+                            vm.updateInfo?.let { info ->
+                                UpdateDialog(
+                                    info = info,
+                                    currentVersion = appVersion,
+                                    downloading = vm.updateDownloading,
+                                    progress = vm.updateProgress,
+                                    status = vm.updateStatus,
+                                    error = vm.updateError,
+                                    onInstall = { vm.installUpdate() },
+                                    onGithub = { vm.openUpdatePage() },
+                                    onDismiss = { vm.dismissUpdate() },
+                                )
+                            }
+                        }
+                    }
+                    LaunchedEffect(showMain) {
+                        if (showMain) vm.checkForUpdates(manual = false)
                     }
                 }
             }

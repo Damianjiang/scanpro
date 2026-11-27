@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Source
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -65,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.scanpro.scanner.R
 import com.scanpro.scanner.data.SettingsStore
+import com.scanpro.scanner.ui.MainViewModel
 import com.scanpro.scanner.ui.components.LightSystemBars
 import com.scanpro.scanner.ui.nav.Routes
 import com.scanpro.scanner.ui.theme.MotionSpec
@@ -126,7 +128,7 @@ private val components = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutScreen(nav: NavController) {
+fun AboutScreen(nav: NavController, vm: MainViewModel) {
     LightSystemBars()
     val context = LocalContext.current
     val version = remember {
@@ -213,9 +215,59 @@ fun AboutScreen(nav: NavController) {
             InfoCard(
                 icon = Icons.Outlined.Security,
                 title = "文件留在本机",
-                body = "扫描、识别、PDF 和 Word 都在设备上完成。应用没有申请网络权限，也没有广告和统计 SDK。",
+                body = "扫描、识别、PDF 和 Word 都在设备上完成。除检查更新和下载新版安装包外，应用不会联网，也没有广告和统计 SDK。",
                 tint = MaterialTheme.colorScheme.primary,
             )
+
+            Spacer(Modifier.height(12.dp))
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = !vm.updateChecking) { vm.checkForUpdates(manual = true) },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f),
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Outlined.SystemUpdate,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("检查更新", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            when {
+                                vm.updateChecking -> "正在测试节点并检查 GitHub 版本"
+                                vm.updateStatus.isNotBlank() -> vm.updateStatus
+                                else -> "启动时自动检查 GitHub 最新版本"
+                            },
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        Icons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
 
             Spacer(Modifier.height(22.dp))
             SectionTitle("开源与署名")

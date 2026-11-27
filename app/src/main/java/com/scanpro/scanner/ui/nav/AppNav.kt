@@ -24,6 +24,7 @@ import com.scanpro.scanner.ui.batch.BatchReviewScreen
 import com.scanpro.scanner.ui.batch.DocCreatedScreen
 import com.scanpro.scanner.ui.camera.CameraScreen
 import com.scanpro.scanner.ui.doc.DocumentScreen
+import com.scanpro.scanner.ui.doc.EraseScreen
 import com.scanpro.scanner.ui.home.HomeScreen
 import com.scanpro.scanner.ui.ocr.OcrScreen
 import com.scanpro.scanner.ui.scan.CropScreen
@@ -44,12 +45,14 @@ object Routes {
     const val BATCH = "batch/{docId}"
     const val DONE = "done/{docId}"
     const val LEGAL = "legal/{type}"
+    const val ERASE = "erase/{docId}/{pageId}"
 
     fun doc(id: String) = "doc/$id"
     fun ocr(id: String) = "ocr/$id"
     fun batch(id: String) = "batch/$id"
     fun done(id: String) = "done/$id"
     fun legal(type: String) = "legal/$type"
+    fun erase(docId: String, pageId: String) = "erase/$docId/$pageId"
 }
 
 @Composable
@@ -95,7 +98,7 @@ fun AppNav(vm: MainViewModel) {
         composable(Routes.CAMERA) { CameraScreen(vm, nav) }
         composable(Routes.CROP) { CropScreen(vm, nav) }
         composable(Routes.FILTER) { FilterScreen(vm, nav) }
-        composable(Routes.ABOUT) { AboutScreen(nav) }
+        composable(Routes.ABOUT) { AboutScreen(nav, vm) }
         composable(Routes.LEGAL) { entry ->
             val type = entry.arguments?.getString("type").orEmpty()
             val doc = runCatching { LegalDoc.valueOf(type) }.getOrDefault(LegalDoc.TERMS)
@@ -103,6 +106,14 @@ fun AppNav(vm: MainViewModel) {
         }
         composable(Routes.DOC) { entry ->
             DocumentScreen(vm, nav, entry.arguments?.getString("docId").orEmpty())
+        }
+        composable(Routes.ERASE) { entry ->
+            EraseScreen(
+                vm = vm,
+                nav = nav,
+                docId = entry.arguments?.getString("docId").orEmpty(),
+                pageId = entry.arguments?.getString("pageId").orEmpty(),
+            )
         }
         composable(Routes.BATCH) { entry ->
             BatchReviewScreen(vm, nav, entry.arguments?.getString("docId").orEmpty())

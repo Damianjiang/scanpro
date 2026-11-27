@@ -87,10 +87,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private val WelcomeInk = Color(0xFF17211E)
-private val WelcomeMuted = Color(0xFF63706B)
-private val WelcomePaper = Color(0xFFF6FAF8)
-
 @Composable
 fun WelcomeFlow(onFinish: () -> Unit) {
     LightSystemBars()
@@ -103,7 +99,11 @@ fun WelcomeFlow(onFinish: () -> Unit) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFFE8F6F0), Color(0xFFF8FBFA), WelcomePaper),
+                    listOf(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.background,
+                    ),
                 ),
             ),
     ) {
@@ -183,14 +183,14 @@ private fun WelcomeStart(onNext: () -> Unit) {
             "扫描王",
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
-            color = WelcomeInk,
+            color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(10.dp))
         Text(
             "本地处理，不上传",
             fontSize = 13.sp,
-            color = WelcomeMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(52.dp))
@@ -229,20 +229,20 @@ private fun LegalStep(onAgree: () -> Unit) {
             "使用条款与隐私",
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
-            color = WelcomeInk,
+            color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             "以下内容与「关于」页中的用户协议、隐私政策一致。",
             fontSize = 11.sp,
-            color = WelcomeMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(12.dp))
 
         Surface(
             modifier = Modifier.fillMaxWidth().weight(1f),
             shape = RoundedCornerShape(18.dp),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.surface,
             shadowElevation = 1.dp,
         ) {
             when {
@@ -255,13 +255,13 @@ private fun LegalStep(onAgree: () -> Unit) {
                         "条款读取失败",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = WelcomeInk,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "请重试，未读到条款前不能继续。",
                         fontSize = 11.sp,
-                        color = WelcomeMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(10.dp))
                     TextButton(onClick = { reload += 1 }) {
@@ -286,7 +286,7 @@ private fun LegalStep(onAgree: () -> Unit) {
                         legalText.orEmpty(),
                         fontSize = 12.5.sp,
                         lineHeight = 21.sp,
-                        color = WelcomeInk,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Spacer(Modifier.height(8.dp))
                 }
@@ -350,7 +350,7 @@ private fun PermissionStep(onContinue: () -> Unit) {
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(top = 22.dp)) {
-        Text("权限", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = WelcomeInk)
+        Text("权限", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(16.dp))
 
         PermissionRow(
@@ -394,7 +394,7 @@ private fun PermissionStep(onContinue: () -> Unit) {
             onClick = onContinue,
             modifier = Modifier.fillMaxWidth().height(44.dp),
         ) {
-            Text("忽略并继续", fontSize = 12.sp, color = WelcomeMuted)
+            Text("忽略并继续", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -411,7 +411,7 @@ private fun PermissionRow(
     val statusColor = when (status) {
         true -> Color(0xFF0C8F70)
         false -> Color(0xFFC27A12)
-        null -> WelcomeMuted
+        null -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val label = when (status) {
         true -> "已允许"
@@ -422,7 +422,7 @@ private fun PermissionRow(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(15.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
@@ -441,14 +441,14 @@ private fun PermissionRow(
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = WelcomeInk)
+                    Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
                     if (optional) {
                         Spacer(Modifier.width(6.dp))
-                        Text("可选", fontSize = 9.sp, color = WelcomeMuted)
+                        Text("可选", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.height(2.dp))
-                Text(desc, fontSize = 11.sp, lineHeight = 16.sp, color = WelcomeMuted)
+                Text(desc, fontSize = 11.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Surface(
                 shape = RoundedCornerShape(20.dp),
@@ -475,7 +475,7 @@ private fun ReadyStep(onFinish: () -> Unit) {
                 "开始扫描",
                 fontSize = 25.sp,
                 fontWeight = FontWeight.Bold,
-                color = WelcomeInk,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.height(20.dp))
 
@@ -485,7 +485,7 @@ private fun ReadyStep(onFinish: () -> Unit) {
             Text(
                 "裁边、识别和导出都在本机完成。",
                 fontSize = 12.sp,
-                color = WelcomeMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(16.dp))
 
@@ -542,9 +542,9 @@ private fun ReadyFeature(
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = WelcomeInk)
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
             Spacer(Modifier.height(2.dp))
-            Text(desc, fontSize = 11.sp, lineHeight = 16.sp, color = WelcomeMuted)
+            Text(desc, fontSize = 11.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -563,12 +563,12 @@ private fun ScanPreview() {
                     rotationZ = -5f
                     alpha = 0.35f
                 }
-                .background(Color.White, RoundedCornerShape(12.dp)),
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)),
         )
         Surface(
             modifier = Modifier.width(250.dp).height(178.dp),
             shape = RoundedCornerShape(14.dp),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.surface,
             shadowElevation = 6.dp,
         ) {
             Box {
@@ -577,7 +577,7 @@ private fun ScanPreview() {
                         Modifier
                             .fillMaxWidth(0.52f)
                             .height(8.dp)
-                            .background(Color(0xFF20312C), RoundedCornerShape(3.dp)),
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), RoundedCornerShape(3.dp)),
                     )
                     Spacer(Modifier.height(14.dp))
                     repeat(5) { index ->
@@ -585,7 +585,7 @@ private fun ScanPreview() {
                             Modifier
                                 .fillMaxWidth(if (index == 4) 0.68f else 0.9f)
                                 .height(4.dp)
-                                .background(Color(0xFFD5DEDA), RoundedCornerShape(2.dp)),
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f), RoundedCornerShape(2.dp)),
                         )
                         Spacer(Modifier.height(9.dp))
                     }
@@ -636,7 +636,7 @@ private fun StepDots(step: Int) {
     ) {
         repeat(4) { index ->
             val color by animateColorAsState(
-                if (index == step) MaterialTheme.colorScheme.primary else Color(0xFFCBD8D2),
+                if (index == step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                 animationSpec = MotionSpec.tweenSpec(180),
                 label = "step_dot",
             )

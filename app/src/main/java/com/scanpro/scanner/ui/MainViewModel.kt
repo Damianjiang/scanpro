@@ -3,6 +3,7 @@ package com.scanpro.scanner.ui
 import android.app.Application
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -10,13 +11,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.scanpro.scanner.BuildConfig
 import com.scanpro.scanner.data.DocumentStore
 import com.scanpro.scanner.data.ScanDoc
 import com.scanpro.scanner.data.ScanFilter
 import com.scanpro.scanner.data.ScanPage
 import com.scanpro.scanner.data.SettingsStore
 import com.scanpro.scanner.ocr.OcrEngine
+import com.scanpro.scanner.update.UpdateChecker
+import com.scanpro.scanner.update.UpdateInfo
+import com.scanpro.scanner.update.UpdateInstaller
 import com.scanpro.scanner.util.DocDetector
+import com.scanpro.scanner.util.EraseStroke
+import com.scanpro.scanner.util.Eraser
 import com.scanpro.scanner.util.Filters
 import com.scanpro.scanner.util.ImageOps
 import com.scanpro.scanner.util.MediaExporter
@@ -61,12 +68,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var editReturnRoute by mutableStateOf<String?>(null)
         private set
+    var lastSavedPageId by mutableStateOf<String?>(null)
+        private set
 
     val isEditingPage: Boolean get() = editingPageId != null
 
     var busy by mutableStateOf(false)
         private set
     var busyStatus by mutableStateOf("")
+        private set
+
+    var updateChecking by mutableStateOf(false)
+        private set
+    var updateInfo by mutableStateOf<UpdateInfo?>(null)
+        private set
+    var updateVisible by mutableStateOf(false)
+        private set
+    var updateStatus by mutableStateOf("")
+        private set
+    var updateError by mutableStateOf<String?>(null)
+        private set
+    var updateDownloading by mutableStateOf(false)
+        private set
+    var updateProgress by mutableStateOf(0f)
         private set
 
     var preferBatch by mutableStateOf(false)
@@ -99,6 +123,114 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         editReturnRoute = null
         busy = false
         busyStatus = ""
+    }
+
+    fun checkForUpdates(manual: Boolean = false) {
+        if (updateChecking || updateDownloading) return
+        updateChecking = true
+        updateStatus = if (manual) "正在检查更新" else ""
+        updateError = null
+        viewModelScope.launch {
+            val result = UpdateChecker.check(BuildConfig.VERSION_NAME)
+            updateChecking = false
+            val info = result.info
+            if (info != null) {
+                updateInfo = info
+                updateStatus = "发现新版本 v${info.versionName}"
+                updateVisible = true
+            } else if (manual) {
+                updateStatus = result.error ?: "当前已是最新版本"
+            }
+        }
+    }
+
+    fun dismissUpdate() {
+        if (updateDownloading) return
+        updateVisible = false
+    }
+
+    fun openUpdatePage() {
+        val url = updateInfo?.releaseUrl ?: UpdateChecker.RELEASES_URL
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }.onFailure {
+            updateError = "没有找到可打开链接的应用"
+        }
+    }
+
+    fun installUpdate() {
+        val info = updateInfo ?: return
+        val asset = info.asset ?: run {
+            openUpdatePage()
+            return
+        }
+        if (updateDownloading) return
+        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+        val dest = File(dir, "scanpro-${info.versionName}.apk")
+        if (dest.exists()) {
+            val cachedError = UpdateInstaller.verify(context, dest)
+            if (cachedError == null) {
+                updateProgress = 1f
+                val installMessage = UpdateInstaller.install(context, dest)
+                if (installMessage == null) {
+                    updateVisible = false
+                    updateStatus = "已打开系统安装器"
+                } else {
+                    updateStatus = installMessage
+                    if (installMessage.contains("无法")) updateError = installMessage
+                }
+                return
+            }
+            dest.delete()
+        }
+        updateDownloading = true
+        updateProgress = 0f
+        updateError = null
+        updateStatus = "正在测试下载节点"
+        viewModelScope.launch {
+            var shownPercent = -1
+            val result = UpdateChecker.download(
+                asset = asset,
+                preferredNode = info.downloadNode,
+                dest = dest,
+                onNode = { node ->
+                    viewModelScope.launch { updateStatus = "正在通过 $node 下载" }
+                },
+                onProgress = { done, total ->
+                    val percent = if (total > 0) ((done * 100) / total).toInt() else 0
+                    if (percent != shownPercent) {
+                        shownPercent = percent
+                        val value = if (total > 0) done.toFloat() / total else 0f
+                        viewModelScope.launch {
+                            updateProgress = value
+                            updateStatus = if (total > 0) "正在下载 $percent%" else "正在下载"
+                        }
+                    }
+                },
+            )
+            updateDownloading = false
+            result.onSuccess { file ->
+                val verifyError = UpdateInstaller.verify(context, file)
+                if (verifyError != null) {
+                    updateError = verifyError
+                    updateStatus = "安装包校验失败"
+                    file.delete()
+                    return@onSuccess
+                }
+                updateProgress = 1f
+                val installMessage = UpdateInstaller.install(context, file)
+                if (installMessage == null) {
+                    updateVisible = false
+                    updateStatus = "已打开系统安装器"
+                } else {
+                    updateStatus = installMessage
+                    if (installMessage.contains("无法")) updateError = installMessage
+                }
+            }.onFailure { failure ->
+                updateError = failure.message ?: "下载失败，请换一个网络或前往 GitHub 下载"
+                updateStatus = "下载失败"
+            }
+        }
     }
 
     fun beginPageEdit(docId: String, page: ScanPage, returnRoute: String? = null): Boolean {
@@ -226,6 +358,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val existingPage = if (editId != null) {
             DocumentStore.get(docId)?.pages?.firstOrNull { it.id == editId }
         } else null
+        var savedPageId: String? = null
         val result = withContext(Dispatchers.IO) {
             val docDir = DocumentStore.docDir(docId)
             docDir.mkdirs()
@@ -256,9 +389,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 DocumentStore.addPage(docId, updated)
             }
+            savedPageId = updated.id
             docId
         }
         if (result != null) {
+            lastSavedPageId = savedPageId
             editingPageId = null
             editReturnRoute = null
             originalPath?.let { path ->
@@ -379,6 +514,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         busyStatus = "正在应用滤镜"
         withContext(Dispatchers.IO) { applyPageFilter(docId, page, f) }
         busy = false
+    }
+
+    suspend fun saveErasedPage(docId: String, page: ScanPage, strokes: List<EraseStroke>): Boolean {
+        if (strokes.isEmpty()) return true
+        busy = true
+        busyStatus = "正在覆盖笔迹"
+        val result = withContext(Dispatchers.IO) {
+            val target = DocumentStore.file(docId, page.finalFile)
+            val src = ImageOps.decodeSampled(target, 2200) ?: return@withContext false
+            val out = Eraser.apply(src, strokes)
+            val ok = ImageOps.saveJpeg(out, target, 92)
+            val thumb = ImageOps.thumbnail(out, 420)
+            ImageOps.saveJpeg(thumb, DocumentStore.file(docId, page.thumbFile), 86)
+            val width = out.width
+            val height = out.height
+            if (thumb !== out) thumb.recycle()
+            if (out !== src) out.recycle()
+            src.recycle()
+            if (ok) {
+                DocumentStore.updatePage(docId, page.id) {
+                    it.copy(width = width, height = height, ocrText = null)
+                }
+            }
+            ok
+        }
+        busy = false
+        return result
     }
 
     suspend fun setAllPagesFilter(doc: ScanDoc, f: ScanFilter) {

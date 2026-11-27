@@ -10,7 +10,10 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,6 +45,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +64,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -73,6 +78,7 @@ import com.scanpro.scanner.util.ImageOps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
@@ -92,6 +98,8 @@ fun CropScreen(vm: MainViewModel, nav: NavController) {
     var detecting by remember { mutableStateOf(vm.quad == null) }
     var detectFailed by remember { mutableStateOf(false) }
     var activeCorner by remember { mutableIntStateOf(-1) }
+    var cropZoom by remember { mutableFloatStateOf(1f) }
+    var cropPan by remember { mutableStateOf(Offset.Zero) }
     val scope = rememberCoroutineScope()
 
     fun leaveEdit() {
@@ -108,6 +116,8 @@ fun CropScreen(vm: MainViewModel, nav: NavController) {
     }
 
     LaunchedEffect(path) {
+        cropZoom = 1f
+        cropPan = Offset.Zero
         reload()
         if (vm.quad == null) {
             detecting = true
@@ -169,15 +179,29 @@ fun CropScreen(vm: MainViewModel, nav: NavController) {
                 val density = LocalDensity.current
                 val cw = constraints.maxWidth.toFloat()
                 val ch = constraints.maxHeight.toFloat()
-                val scale = min(cw / bmp.width, ch / bmp.height)
-                val dw = bmp.width * scale
-                val dh = bmp.height * scale
-                val imgRect = Rect(
-                    (cw - dw) / 2f,
-                    (ch - dh) / 2f,
-                    (cw + dw) / 2f,
-                    (ch + dh) / 2f,
-                )
+                val baseScale = min(cw / bmp.width, ch / bmp.height)
+                val baseW = bmp.width * baseScale
+                val baseH = bmp.height * baseScale
+                val center = Offset(cw / 2f, ch / 2f)
+                fun clampPan(value: Offset, zoom: Float): Offset {
+                    val maxX = max(0f, (baseW * zoom - cw) / 2f)
+                    val maxY = max(0f, (baseH * zoom - ch) / 2f)
+                    return Offset(
+                        value.x.coerceIn(-maxX, maxX),
+                        value.y.coerceIn(-maxY, maxY),
+                    )
+                }
+                fun currentRect(): Rect {
+                    val dw = baseW * cropZoom
+                    val dh = baseH * cropZoom
+                    return Rect(
+                        center.x - dw / 2f + cropPan.x,
+                        center.y - dh / 2f + cropPan.y,
+                        center.x + dw / 2f + cropPan.x,
+                        center.y + dh / 2f + cropPan.y,
+                    )
+                }
+                val imgRect = currentRect()
                 val image: ImageBitmap = remember(bmp) { bmp.asImageBitmap() }
                 var imageShown by remember(bmp) { mutableStateOf(false) }
                 LaunchedEffect(bmp) { imageShown = true }
@@ -186,47 +210,67 @@ fun CropScreen(vm: MainViewModel, nav: NavController) {
                     animationSpec = MotionSpec.tweenSpec(240),
                     label = "crop_image_alpha",
                 )
-                val imageScale by animateFloatAsState(
-                    targetValue = if (imageShown) 1f else 0.975f,
-                    animationSpec = MotionSpec.tweenSpec(280),
-                    label = "crop_image_scale",
-                )
                 val touchRadius = with(density) { 40.dp.toPx() }
 
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer(alpha = imageAlpha, scaleX = imageScale, scaleY = imageScale)
-                        .pointerInput(bmp, imgRect) {
-                            detectDragGestures(
-                                onDragStart = { offset ->
-                                    var best = -1
-                                    var bestDist = touchRadius
-                                    for (i in 0 until 4) {
-                                        val px = imgRect.left + quad[i * 2] * imgRect.width
-                                        val py = imgRect.top + quad[i * 2 + 1] * imgRect.height
-                                        val ddx = offset.x - px
-                                        val ddy = offset.y - py
-                                        val d = sqrt(ddx * ddx + ddy * ddy)
-                                        if (d < bestDist) {
-                                            bestDist = d
-                                            best = i
+                        .graphicsLayer(alpha = imageAlpha)
+                        .pointerInput(bmp, cw, ch) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val rect = currentRect()
+                                var best = -1
+                                var bestDist = touchRadius
+                                for (i in 0 until 4) {
+                                    val px = rect.left + quad[i * 2] * rect.width
+                                    val py = rect.top + quad[i * 2 + 1] * rect.height
+                                    val ddx = down.position.x - px
+                                    val ddy = down.position.y - py
+                                    val d = sqrt(ddx * ddx + ddy * ddy)
+                                    if (d < bestDist) {
+                                        bestDist = d
+                                        best = i
+                                    }
+                                }
+                                activeCorner = best
+                                var pinching = false
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val pressed = event.changes.count { it.pressed }
+                                    if (pressed >= 2) {
+                                        pinching = true
+                                        activeCorner = -1
+                                        val zoom = event.calculateZoom()
+                                        val pan = event.calculatePan()
+                                        val nextZoom = (cropZoom * zoom).coerceIn(1f, 4f)
+                                        cropZoom = nextZoom
+                                        cropPan = if (nextZoom <= 1f) {
+                                            Offset.Zero
+                                        } else {
+                                            clampPan(cropPan + pan, nextZoom)
+                                        }
+                                        event.changes.forEach { it.consume() }
+                                    } else if (pressed == 1) {
+                                        val change = event.changes.firstOrNull { it.pressed } ?: break
+                                        val drag = change.positionChange()
+                                        val liveRect = currentRect()
+                                        if (!pinching && best >= 0) {
+                                            val nx = (quad[best * 2] + drag.x / liveRect.width).coerceIn(0f, 1f)
+                                            val ny = (quad[best * 2 + 1] + drag.y / liveRect.height).coerceIn(0f, 1f)
+                                            val copy = quad.copyOf()
+                                            copy[best * 2] = nx
+                                            copy[best * 2 + 1] = ny
+                                            quad = copy
+                                            change.consume()
+                                        } else if (cropZoom > 1f) {
+                                            cropPan = clampPan(cropPan + drag, cropZoom)
+                                            change.consume()
                                         }
                                     }
-                                    activeCorner = best
-                                },
-                                onDragEnd = { activeCorner = -1 },
-                                onDragCancel = { activeCorner = -1 },
-                            ) { change, drag ->
-                                if (activeCorner >= 0) {
-                                    change.consume()
-                                    val nx = (quad[activeCorner * 2] + drag.x / imgRect.width).coerceIn(0f, 1f)
-                                    val ny = (quad[activeCorner * 2 + 1] + drag.y / imgRect.height).coerceIn(0f, 1f)
-                                    val copy = quad.copyOf()
-                                    copy[activeCorner * 2] = nx
-                                    copy[activeCorner * 2 + 1] = ny
-                                    quad = copy
+                                    if (event.changes.none { it.pressed }) break
                                 }
+                                activeCorner = -1
                             }
                         },
                 ) {
@@ -318,7 +362,7 @@ fun CropScreen(vm: MainViewModel, nav: NavController) {
         }
 
         Text(
-            if (detectFailed) "未找到纸边，拖动四角调整" else "拖动四角微调",
+            if (detectFailed) "未找到纸边，拖动四角调整 · 双指缩放" else "拖动四角微调 · 双指缩放",
             color = Color.White.copy(alpha = 0.72f),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),

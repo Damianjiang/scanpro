@@ -41,6 +41,7 @@ import androidx.compose.material.icons.automirrored.outlined.TextSnippet
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.Edit
@@ -150,7 +151,6 @@ fun DocumentScreen(vm: MainViewModel, nav: NavController, docId: String) {
     var allFilter by remember { mutableStateOf(ScanFilter.ENHANCE) }
     var exportFeedback by remember { mutableStateOf<ExportFeedback?>(null) }
     var examPromptOpen by remember { mutableStateOf(false) }
-    var globalHandwritingPromptOpen by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         val window = (context as? Activity)?.window
@@ -582,6 +582,13 @@ fun DocumentScreen(vm: MainViewModel, nav: NavController, docId: String) {
                         sheet = DocSheet.None
                         page?.let { scope.launch { vm.rotatePage(docId, it) } }
                     }
+                    SheetRow(Icons.Outlined.Brush, "去手写（橡皮擦）") {
+                        sheet = DocSheet.None
+                        page?.let {
+                            viewingPageId = null
+                            nav.navigate(Routes.erase(docId, it.id))
+                        }
+                    }
                     SheetRow(Icons.Outlined.ArrowUpward, "上移") {
                         sheet = DocSheet.None
                         vm.movePage(docId, s.index, s.index - 1)
@@ -623,37 +630,14 @@ fun DocumentScreen(vm: MainViewModel, nav: NavController, docId: String) {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val needsWarning = allFilter == ScanFilter.HANDWRITING && SettingsStore.settings.warnHandwriting
                     filterAllOpen = false
-                    if (needsWarning) {
-                        globalHandwritingPromptOpen = true
-                    } else {
-                        scope.launch {
-                            vm.setAllPagesFilter(doc, allFilter)
-                            snackbar.showSnackbar("已应用到 ${doc.pageCount} 页")
-                        }
+                    scope.launch {
+                        vm.setAllPagesFilter(doc, allFilter)
+                        snackbar.showSnackbar("已应用到 ${doc.pageCount} 页")
                     }
                 }) { Text("应用") }
             },
             dismissButton = { TextButton(onClick = { filterAllOpen = false }) { Text("取消") } },
-        )
-    }
-
-    if (globalHandwritingPromptOpen) {
-        ExperimentalPromptDialog(
-            title = "实验功能：去手写",
-            message = "这个滤镜还在实验阶段，蓝红笔迹和浅铅笔通常能去掉，重黑笔迹可能保留。确定后会应用到全部 ${doc.pageCount} 页。",
-            onCancel = { globalHandwritingPromptOpen = false },
-            onContinue = { dontShowAgain ->
-                if (dontShowAgain) {
-                    SettingsStore.save(SettingsStore.settings.copy(warnHandwriting = false))
-                }
-                globalHandwritingPromptOpen = false
-                scope.launch {
-                    vm.setAllPagesFilter(doc, ScanFilter.HANDWRITING)
-                    snackbar.showSnackbar("已应用到 ${doc.pageCount} 页")
-                }
-            },
         )
     }
 
@@ -716,6 +700,10 @@ fun DocumentScreen(vm: MainViewModel, nav: NavController, docId: String) {
                     } else {
                         scope.launch { snackbar.showSnackbar("页面文件丢失，无法编辑") }
                     }
+                },
+                onErase = {
+                    viewingPageId = null
+                    nav.navigate(Routes.erase(docId, page.id))
                 },
                 onDelete = {
                     vm.deletePage(docId, page.id)
@@ -802,7 +790,7 @@ private fun PageCard(
                 onLongClick = onLongClick,
             ),
         shape = MaterialTheme.shapes.small,
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, borderColor),
     ) {
@@ -811,7 +799,7 @@ private fun PageCard(
                 .fillMaxWidth()
                 .aspectRatio(0.72f)
                 .clip(MaterialTheme.shapes.small)
-                .background(Color(0xFFEDF1EF)),
+                .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
             val file = DocumentStore.file(docId, page.thumbFile)
             if (file.exists()) {

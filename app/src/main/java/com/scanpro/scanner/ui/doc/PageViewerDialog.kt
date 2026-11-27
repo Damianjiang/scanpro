@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CropFree
 import androidx.compose.material.icons.outlined.Delete
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.automirrored.outlined.RotateRight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,11 +50,11 @@ import com.scanpro.scanner.data.DocumentStore
 import com.scanpro.scanner.data.ScanDoc
 import com.scanpro.scanner.data.ScanFilter
 import com.scanpro.scanner.data.ScanPage
-import com.scanpro.scanner.data.SettingsStore
 import com.scanpro.scanner.ui.MainViewModel
 import com.scanpro.scanner.ui.components.ConfirmDialog
 import com.scanpro.scanner.ui.components.DarkSystemBars
-import com.scanpro.scanner.ui.components.ExperimentalPromptDialog
+import com.scanpro.scanner.ui.components.ZoomableBox
+import com.scanpro.scanner.ui.components.rememberZoomState
 import com.scanpro.scanner.ui.theme.MotionSpec
 import com.scanpro.scanner.util.ImageOps
 import kotlinx.coroutines.Dispatchers
@@ -67,13 +69,14 @@ fun PageViewerDialog(
     page: ScanPage,
     onClose: () -> Unit,
     onEdit: () -> Unit,
+    onErase: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val zoom = rememberZoomState()
     var bitmap by remember(page.id, page.rotation, page.filter) { mutableStateOf<Bitmap?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var filterMenu by remember { mutableStateOf(false) }
-    var handwritingPromptOpen by remember { mutableStateOf(false) }
     var entered by remember { mutableStateOf(false) }
     var imageShown by remember { mutableStateOf(false) }
     val pageNumber = doc.pages.indexOfFirst { it.id == page.id } + 1
@@ -96,6 +99,7 @@ fun PageViewerDialog(
     LaunchedEffect(Unit) { entered = true }
     DarkSystemBars()
     LaunchedEffect(page.id, page.rotation, page.filter) {
+        zoom.reset()
         imageShown = false
         bitmap = withContext(Dispatchers.IO) {
             ImageOps.decodeSampled(DocumentStore.file(docId, page.finalFile), 2400)
@@ -110,15 +114,21 @@ fun PageViewerDialog(
         Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0D0F0E))) {
             val bmp = bitmap
             if (bmp != null) {
-                Image(
-                    bitmap = bmp.asImageBitmap(),
-                    contentDescription = "第 $pageNumber 页",
-                    contentScale = ContentScale.Fit,
+                ZoomableBox(
+                    state = zoom,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = 56.dp, bottom = 160.dp)
-                        .graphicsLayer(alpha = imageAlpha, scaleX = imageScale, scaleY = imageScale),
-                )
+                        .padding(top = 56.dp, bottom = 160.dp),
+                ) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = "第 $pageNumber 页",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer(alpha = imageAlpha, scaleX = imageScale, scaleY = imageScale),
+                    )
+                }
             } else {
                 com.scanpro.scanner.ui.components.LoadingPill(
                     "正在打开页面",
@@ -185,16 +195,23 @@ fun PageViewerDialog(
                             expanded = filterMenu,
                             onDismissRequest = { filterMenu = false },
                         ) {
+                            DropdownMenuItem(
+                                text = { Text("去手写（打开画板）") },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.Brush, contentDescription = null)
+                                },
+                                onClick = {
+                                    filterMenu = false
+                                    onErase()
+                                },
+                            )
+                            HorizontalDivider()
                             ScanFilter.entries.forEach { f ->
                                 DropdownMenuItem(
                                     text = { Text(f.label) },
                                     onClick = {
                                         filterMenu = false
-                                        if (f == ScanFilter.HANDWRITING && SettingsStore.settings.warnHandwriting) {
-                                            handwritingPromptOpen = true
-                                        } else {
-                                            scope.launch { vm.setPageFilter(docId, doc, page, f) }
-                                        }
+                                        scope.launch { vm.setPageFilter(docId, doc, page, f) }
                                     },
                                     trailingIcon = {
                                         if (page.filter == f) {
@@ -204,6 +221,9 @@ fun PageViewerDialog(
                                 )
                             }
                         }
+                    }
+                    IconButton(onClick = onErase) {
+                        Icon(Icons.Outlined.Brush, contentDescription = "去手写 / 橡皮擦", tint = Color.White)
                     }
                     IconButton(onClick = { scope.launch { vm.rotatePage(docId, page) } }) {
                         Icon(Icons.AutoMirrored.Outlined.RotateRight, contentDescription = "旋转", tint = Color.White)
@@ -227,21 +247,6 @@ fun PageViewerDialog(
                 onDelete()
             },
             onDismiss = { confirmDelete = false },
-        )
-    }
-
-    if (handwritingPromptOpen) {
-        ExperimentalPromptDialog(
-            title = "实验功能：去手写",
-            message = "这个滤镜还在实验阶段，蓝红笔迹和浅铅笔通常能去掉，重黑笔迹可能保留。确定后应用到当前页。",
-            onCancel = { handwritingPromptOpen = false },
-            onContinue = { dontShowAgain ->
-                if (dontShowAgain) {
-                    SettingsStore.save(SettingsStore.settings.copy(warnHandwriting = false))
-                }
-                handwritingPromptOpen = false
-                scope.launch { vm.setPageFilter(docId, doc, page, ScanFilter.HANDWRITING) }
-            },
         )
     }
 }
